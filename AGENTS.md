@@ -5,6 +5,9 @@ Monorepo: `backend/` (Hono API) + `frontend/` (Astro + Preact + Tailwind). No te
 ## Commands
 
 ```bash
+# Start both and open browser directly
+./start.sh
+
 # Start both (from root, local development)
 npm run dev
 
@@ -13,7 +16,7 @@ docker compose up --build -d     # ports: host 4322 (frontend) & 3002 (backend)
 docker compose down              # stop containers
 
 # Backend only
-cd backend && npm run dev        # port 3001, uses tsx + node --watch
+cd backend && npm run dev        # port 3001, uses bun --bun vite dev server
 
 # Frontend only
 cd frontend && npm run dev       # port 4321 (Astro dev server)
@@ -27,12 +30,12 @@ There is no `typecheck`, `lint`, `test`, or `format` script anywhere. No CI, no 
 ## Architecture
 
 **Backend** — `backend/src/`
-- `index.ts`: Hono app entry. CORS `*`, logger, routes mounted at `/api/{clients,pics,invoices,settings,companies}`. Port 3001 hardcoded.
+- `index.ts`: Hono app entry running on Bun runtime with Vite dev server (`@hono/vite-dev-server/bun`). CORS `*`, logger, routes mounted at `/api/{clients,pics,invoices,settings,companies}`. Configurable port via `PORT` (default 3001).
+- `db/`: SQLite connection (`connection.ts`) using `bun:sqlite` with WAL mode, and migration script (`migrate.ts`).
 - `routes/`: One file per resource (client, invoice, pic, settings, company).
 - `schemas/`: Zod schemas for validation.
-- `services/`: Business logic, JSON file reads/writes via `utils/storage.ts`.
-- `utils/storage.ts`: `readJson`/`writeJson` helpers. Data lives in `backend/data/*.json` (gitignored). Auto-creates dirs. No locking.
-- `utils/id.ts`: Sequential ID generation (`CLI-001`, `INV/2026/06/001`, `COMP-001`).
+- `services/`: Business logic, interacting with SQLite tables (`backend/db/invoiceforge.sqlite`).
+- `utils/id.ts`: Sequential ID generation from database records (`CLI-001`, `INV/2026/06/001`, `COMP-001`).
 
 **Frontend** — `frontend/src/`
 - `pages/`: Astro file-based routing. `index.astro` is dashboard. `invoice/`, `client/`, `pic/`, `settings/` subdirs. `changelog.astro`.
@@ -46,7 +49,9 @@ There is no `typecheck`, `lint`, `test`, or `format` script anywhere. No CI, no 
 
 ## Key quirks
 
-- **No database.** All persistence is flat JSON files in `backend/data/`. Concurrent writes corrupt data.
+- **CRITICAL: Protect `backend/data/`!** All original data was migrated from flat JSON files in `backend/data/`. **NEVER delete, wipe, reset, or overwrite files in `backend/data/`** during development, testing, or refactoring without explicit user instructions. Always treat this data with extreme care.
+- **Database (SQLite).** Persistence uses SQLite via `bun:sqlite` stored at `backend/db/invoiceforge.sqlite` with WAL mode enabled.
+- **Backend Runtime.** Uses Bun runtime + Vite dev server (`bun --bun vite`).
 - **No tests.** Do not run `npm test` — it just echoes an error.
 - **No auth.** CORS is wide open. Don't commit `.env` (contains real bank/NPWP creds).
 - **Backend ESM** (`"type": "module"`). Frontend is also ESM. Root `package.json` is CommonJS.

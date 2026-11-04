@@ -4,7 +4,7 @@ import { PICSchema } from '../schemas/pic.schema.js';
 import { zValidator } from '@hono/zod-validator';
 import * as fs from 'fs';
 import * as path from 'path';
-import { BACKEND_DIR } from '../utils/storage.js';
+import { BACKEND_DIR } from '../db/connection.js';
 
 const pic = new Hono();
 
@@ -84,7 +84,11 @@ pic.post('/:id/upload-signature', async (c) => {
   const filePath = path.join(BACKEND_DIR, 'uploads', fileName);
   const fileBuffer = await file.arrayBuffer();
 
-  fs.writeFileSync(filePath, Buffer.from(fileBuffer));
+  if (typeof Bun !== 'undefined') {
+    await Bun.write(filePath, fileBuffer);
+  } else {
+    await fs.promises.writeFile(filePath, Buffer.from(fileBuffer));
+  }
 
   const signaturePath = `/uploads/${fileName}`;
   await PICService.update(id, { signature_path: signaturePath });

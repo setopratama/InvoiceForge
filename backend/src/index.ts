@@ -1,16 +1,14 @@
-import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import * as fs from 'fs';
 import * as path from 'path';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
-import { serveStatic } from '@hono/node-server/serve-static';
 import clientRoutes from './routes/client.js';
-import { BACKEND_DIR } from './utils/storage.js';
 import picRoutes from './routes/pic.js';
 import invoiceRoutes from './routes/invoice.js';
 import settingsRoutes from './routes/settings.js';
 import companyRoutes from './routes/company.js';
+import { BACKEND_DIR } from './db/connection.js';
 
 const app = new Hono();
 
@@ -22,13 +20,24 @@ app.use('*', cors({
 }));
 
 // Serve static files from uploads directory
-app.use('/uploads/*', serveStatic({ root: BACKEND_DIR }));
-
-// Ensure uploads directory exists
 const uploadDir = path.join(BACKEND_DIR, 'uploads');
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
+
+app.use('/uploads/*', async (c, next) => {
+  const filePath = path.join(BACKEND_DIR, c.req.path);
+  if (fs.existsSync(filePath)) {
+    if (typeof Bun !== 'undefined') {
+      const file = Bun.file(filePath);
+      return new Response(file);
+    } else {
+      const buffer = fs.readFileSync(filePath);
+      return new Response(buffer);
+    }
+  }
+  return next();
+});
 
 // Routes
 app.route('/api/clients', clientRoutes);
@@ -77,10 +86,15 @@ app.onError((err, c) => {
   return c.json({ error: 'Internal Server Error', message: err.message }, 500);
 });
 
-const port = 3001;
-console.log(`Server is running on port ${port}`);
+const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 3001;
 
-serve({
-  fetch: app.fetch,
-  port
-});
+// Standalone Bun server entry
+if (typeof Bun !== 'undefined' && import.meta.main) {
+  console.log(`Server is running on port ${port} (Bun standalone)`);
+  Bun.serve({
+    fetch: app.fetch,
+    port,
+  });
+}
+
+export default app;

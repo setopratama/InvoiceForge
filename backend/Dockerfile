@@ -1,15 +1,16 @@
 # Backend
-FROM node:22-slim
+FROM oven/bun:1
 
 WORKDIR /app
 
 # Copy package files first for caching
-COPY package*.json ./
-RUN npm ci
+COPY package*.json bun.lock* ./
+RUN bun install
 
-# Copy source
+# Copy source and configs
+COPY vite.config.ts tsconfig.json ./
 COPY src/ ./src/
 
 EXPOSE 3001
 
-CMD ["node", "--watch", "--import", "tsx", "src/index.ts"]
+CMD ["bun", "--bun", "vite"]

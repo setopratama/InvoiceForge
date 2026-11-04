@@ -4,7 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "node --watch --import tsx src/index.ts",
+    "dev": "bun --bun vite",
+    "dev:bun": "bun --watch src/index.ts",
+    "migrate": "bun src/db/migrate.ts",
+    "start": "bun src/index.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -18,8 +21,10 @@
     "zod": "^4.4.2"
   },
   "devDependencies": {
+    "@hono/vite-dev-server": "^0.26.1",
     "@types/node": "^25.6.0",
     "tsx": "^4.21.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vite": "^8.3.5"
   }
 }

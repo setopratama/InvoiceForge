@@ -22,39 +22,40 @@ InvoiceForge adalah aplikasi manajemen invoice minimalis industrial yang diranca
 
 ## 🏁 Cara Menjalankan Aplikasi
 
-Aplikasi ini terdiri dari dua bagian: **Backend API** dan **Frontend Web**.
+Aplikasi ini terdiri dari dua bagian: **Backend API** dan **Frontend Web (Vite/Astro)**. Anda dapat menjalankannya secara lokal langsung tanpa memerlukan Docker.
 
 ### 1. Persiapan Awal
-Pastikan Anda sudah menginstal Node.js (versi 20 atau terbaru).
-
-### 2. Menjalankan Backend
-Backend menangani penyimpanan data dan logika bisnis.
+Pastikan Anda sudah menginstal dependensi untuk root, frontend, dan backend:
 ```bash
-cd backend
 npm install
-npm run dev
+cd frontend && npm install
+cd ../backend && npm install
+cd ..
 ```
-Backend akan berjalan di `http://localhost:3001`.
 
-### 3. Menjalankan Frontend
-Frontend adalah antarmuka pengguna aplikasi.
+### 2. Menjalankan Frontend Web (`npm run web`)
+Jalankan command ini dari root proyek untuk menyalakan frontend web (Vite/Astro Dev Server) tanpa Docker:
 ```bash
-cd frontend
-npm install
-npm run dev
+npm run web
 ```
-Frontend akan berjalan di `http://localhost:4321`.
+Aplikasi web akan berjalan di `http://localhost:4321`.
 
-### 4. Menyalankan Keduanya Sekaligus (Rekomendasi)
+### 3. Menjalankan Backend API (`npm run backend`)
+Jalankan command ini dari root proyek untuk menyalakan API Backend:
+```bash
+npm run backend
+```
+Backend API akan berjalan di `http://localhost:3001`.
+
+### 4. Menyalankan Keduanya Sekaligus (`npm run dev`)
 Anda dapat menyalakan backend dan frontend secara bersamaan dari direktori root:
 ```bash
-npm install
 npm run dev
 ```
 Ini akan menjalankan kedua server secara paralel menggunakan `concurrently`.
 
-### 5. Menyalankan via Docker Compose
-Alternatifnya, Anda dapat menjalankan aplikasi dalam container Docker secara instan tanpa perlu menginstal dependensi Node.js secara lokal:
+### 5. Opsional: Menyalankan via Docker Compose
+Jika Anda tetap ingin menggunakan container Docker:
 ```bash
 # Build dan jalankan container
 docker compose up --build -d
@@ -62,7 +63,7 @@ docker compose up --build -d
 # Stop container
 docker compose down
 ```
-Setelah container berjalan, aplikasi dapat diakses di:
+Setelah container berjalan:
 - **Frontend Web**: `http://localhost:4322`
 - **Backend API**: `http://localhost:3002`
 

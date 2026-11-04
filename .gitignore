@@ -49,3 +49,5 @@ uploads/
 
 # Data directories
 backend/data/
+backend/db/*.sqlite*
+!backend/db/.gitkeep
