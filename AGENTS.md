@@ -8,21 +8,24 @@ Monorepo: `backend/` (Hono API) + `frontend/` (Astro + Preact + Tailwind). No te
 # Start both and open browser directly
 ./start.sh
 
+# Install all workspace deps (once, from root)
+bun install
+
 # Start both (from root, local development)
-npm run dev
+bun run dev
 
 # Start via Docker Compose (recommended for testing container setup)
 docker compose up --build -d     # ports: host 4322 (frontend) & 3002 (backend)
 docker compose down              # stop containers
 
 # Backend only
-cd backend && npm run dev        # port 3001, uses bun --bun vite dev server
+cd backend && bun run dev        # port 3001, uses bun --bun vite dev server
 
 # Frontend only
-cd frontend && npm run dev       # port 4321 (Astro dev server)
+cd frontend && bun run dev       # port 4321 (Astro dev server)
 
 # Frontend build (SSR mode, no adapter wired — see BACKLOG item 6)
-cd frontend && npm run build
+cd frontend && bun run build
 ```
 
 There is no `typecheck`, `lint`, `test`, or `format` script anywhere. No CI, no pre-commit hooks.
@@ -52,6 +55,9 @@ There is no `typecheck`, `lint`, `test`, or `format` script anywhere. No CI, no 
 - **CRITICAL: Protect `backend/data/`!** All original data was migrated from flat JSON files in `backend/data/`. **NEVER delete, wipe, reset, or overwrite files in `backend/data/`** during development, testing, or refactoring without explicit user instructions. Always treat this data with extreme care.
 - **Database (SQLite).** Persistence uses SQLite via `bun:sqlite` stored at `backend/db/invoiceforge.sqlite` with WAL mode enabled.
 - **Backend Runtime.** Uses Bun runtime + Vite dev server (`bun --bun vite`).
+- **Bun workspaces.** Root `package.json` lists `backend` and `frontend` as workspaces. Single lockfile is root `bun.lock`. Do not run `npm install` (it would create a `package-lock.json`). Dependencies are hoisted to root `node_modules`.
+- **Docker build context is repo root.** `docker-compose.yml` uses `context: .` with `backend/Dockerfile` and `frontend/Dockerfile`. Container paths are `/app/backend/...` (volumes for `db`, `data`, `uploads` follow this).
+- **Known issue: Docker SSR dashboard returns 403.** Frontend SSR calls `http://backend:3001`, and Vite 8 blocks the `backend` host (`Blocked request. This host ("backend") is not allowed`). Fix would be `server.allowedHosts` in `backend/vite.config.ts`. Not applied yet.
 - **No tests.** Do not run `npm test` — it just echoes an error.
 - **No auth.** CORS is wide open. Don't commit `.env` (contains real bank/NPWP creds).
 - **Backend ESM** (`"type": "module"`). Frontend is also ESM. Root `package.json` is CommonJS.

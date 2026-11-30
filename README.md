@@ -25,12 +25,9 @@ InvoiceForge adalah aplikasi manajemen invoice minimalis industrial yang diranca
 Aplikasi ini terdiri dari dua bagian: **Backend API** dan **Frontend Web (Vite/Astro)**. Anda dapat menjalankannya secara lokal langsung tanpa memerlukan Docker.
 
 ### 1. Persiapan Awal
-Pastikan Anda sudah menginstal dependensi untuk root, frontend, dan backend:
+Project memakai Bun workspaces (`backend` + `frontend`, satu `bun.lock` di root). Cukup jalankan sekali dari root:
 ```bash
-npm install
-cd frontend && npm install
-cd ../backend && npm install
-cd ..
+bun install
 ```
 
 ### 2. Menjalankan Frontend Web (`npm run web`)

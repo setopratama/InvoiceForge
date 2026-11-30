@@ -1,17 +1,21 @@
-# Frontend
-FROM node:22-slim
+# Frontend (build context: repo root)
+FROM oven/bun:1
 
 WORKDIR /app
 
-# Copy package files first for caching
-COPY package*.json ./
-RUN npm ci
+# Workspace manifests first for dependency caching
+COPY package.json bun.lock ./
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
+RUN bun install --frozen-lockfile
 
 # Copy app files
-COPY astro.config.mjs tsconfig.json package*.json ./
-COPY src/ ./src/
-COPY public/ ./public/
+COPY frontend/astro.config.mjs frontend/tsconfig.json frontend/
+COPY frontend/src/ frontend/src/
+COPY frontend/public/ frontend/public/
+
+WORKDIR /app/frontend
 
 EXPOSE 4321
 
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+CMD ["bun", "run", "dev", "--host", "0.0.0.0"]

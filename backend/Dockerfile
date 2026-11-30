@@ -1,15 +1,19 @@
-# Backend
+# Backend (build context: repo root)
 FROM oven/bun:1
 
 WORKDIR /app
 
-# Copy package files first for caching
-COPY package*.json bun.lock* ./
-RUN bun install
+# Workspace manifests first for dependency caching
+COPY package.json bun.lock ./
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
+RUN bun install --frozen-lockfile
 
-# Copy source and configs
-COPY vite.config.ts tsconfig.json ./
-COPY src/ ./src/
+# Copy source and configs (not .env / db / data)
+COPY backend/vite.config.ts backend/tsconfig.json backend/
+COPY backend/src/ backend/src/
+
+WORKDIR /app/backend
 
 EXPOSE 3001
 

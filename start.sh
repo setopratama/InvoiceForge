@@ -15,34 +15,36 @@ echo "========================================"
 cleanup() {
   echo ""
   echo "Shutting down InvoiceForge services..."
-  if [ -n "$BACKEND_PID" ] && kill -0 "$BACKEND_PID" 2>/dev/null; then
-    kill "$BACKEND_PID" 2>/dev/null || true
-  fi
-  if [ -n "$FRONTEND_PID" ] && kill -0 "$FRONTEND_PID" 2>/dev/null; then
-    kill "$FRONTEND_PID" 2>/dev/null || true
+  if [ -n "$DEV_PID" ] && kill -0 "$DEV_PID" 2>/dev/null; then
+    kill "$DEV_PID" 2>/dev/null || true
   fi
   exit 0
 }
 
 trap cleanup SIGINT SIGTERM EXIT
 
-# 1. Start Backend (Bun + Vite)
-echo "Starting backend (port 3001)..."
-(cd backend && bun run dev) &
-BACKEND_PID=$!
+# Install workspace dependencies once (single bun.lock at root)
+if [ ! -d node_modules ]; then
+  echo "Installing dependencies..."
+  bun install || exit 1
+fi
 
-# 2. Start Frontend (Astro)
-echo "Starting frontend (port 4321)..."
-(cd frontend && npm run dev) &
-FRONTEND_PID=$!
+# 1. Start Backend + Frontend (Bun workspaces)
+echo "Starting backend (port 3001) and frontend (port 4321)..."
+bun run dev &
+DEV_PID=$!
 
-# 3. Wait for Frontend to become ready
+# 2. Wait for Frontend to become ready; fail fast if dev process died
 echo "Waiting for services to initialize..."
 FRONTEND_URL="http://localhost:4321"
 
 MAX_RETRIES=30
 COUNT=0
 while ! curl -s -o /dev/null -w "%{http_code}" "$FRONTEND_URL" | grep -qE "200|301|302|304"; do
+  if ! kill -0 "$DEV_PID" 2>/dev/null; then
+    echo "Error: dev servers exited. Check the output above."
+    exit 1
+  fi
   sleep 1
   COUNT=$((COUNT + 1))
   if [ $COUNT -ge $MAX_RETRIES ]; then
@@ -67,4 +69,4 @@ fi
 echo "Press Ctrl+C to stop all servers."
 
 # Wait for background jobs
-wait "$FRONTEND_PID" "$BACKEND_PID"
+wait "$DEV_PID"

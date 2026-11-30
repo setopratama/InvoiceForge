@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'preact/hooks';
-import { Plus, Search, Edit2, Trash2, ExternalLink } from 'lucide-preact';
+import { Plus, Search, Edit2, Trash2, Copy } from 'lucide-preact';
 import { api } from '../../lib/api';
 
 export default function ClientTable() {
@@ -19,6 +19,22 @@ export default function ClientTable() {
       console.error(e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDuplicate = async (client: any) => {
+    // Drop id/timestamps so the API generates a new record
+    const { id, created_at, updated_at, ...rest } = client;
+    try {
+      const copy = await api.createClient({ ...rest, name: `${client.name} (Copy)` });
+      setClients([...clients, copy]);
+    } catch (e: any) {
+      console.error('Client Duplicate failed:', e);
+      api.logError({
+        message: 'Client Duplicate failed',
+        details: `ID: ${id}, Error: ${e.message}`
+      });
+      alert(e.message);
     }
   };
 
@@ -102,7 +118,14 @@ export default function ClientTable() {
                   <td class="px-6 py-4 text-sm text-stone-600">{client.email}</td>
                   <td class="px-6 py-4 text-right">
                     <div class="flex items-center justify-end gap-2">
-                      <button 
+                      <button
+                        onClick={() => handleDuplicate(client)}
+                        class="p-2 text-stone-400 hover:text-stone-900 transition-colors"
+                        title="Duplicate"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
+                      <button
                         onClick={() => window.location.href = `/client/${client.id}`}
                         class="p-2 text-stone-400 hover:text-stone-900 transition-colors"
                         title="Edit"
