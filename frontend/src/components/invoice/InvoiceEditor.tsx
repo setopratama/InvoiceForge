@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useState, useEffect } from 'react';
 import { api } from '../../lib/api';
 import { calculateInvoice } from '../../lib/calculate';
 import InvoiceForm from './InvoiceForm';
 import InvoicePreview from './InvoicePreview';
-import { Layout, Eye, PenTool } from 'lucide-preact';
+import { Layout, Eye, PenTool } from 'lucide-react';
 
 interface Props {
   invoiceId?: string;
@@ -130,14 +130,7 @@ export default function InvoiceEditor({ invoiceId }: Props) {
     }
   };
 
-  if (!invoice) return <div class="p-10 text-center text-stone-400 italic">Loading editor...</div>;
-
-  // Compute selected company
-  const selectedCompany = invoice?.company_id
-    ? companies.find(c => c.id === invoice.company_id)
-    : null;
-
-  // Sync preview data
+  // Sync preview data (hooks must run before the early return below)
   useEffect(() => {
     if (invoice?.client_id) {
       setClient(clients.find(c => c.id === invoice.client_id));
@@ -147,10 +140,17 @@ export default function InvoiceEditor({ invoiceId }: Props) {
     }
   }, [invoice, clients, pics]);
 
+  if (!invoice) return <div className="p-10 text-center text-stone-400 italic">Loading editor...</div>;
+
+  // Compute selected company
+  const selectedCompany = invoice?.company_id
+    ? companies.find(c => c.id === invoice.company_id)
+    : null;
+
   return (
-    <div class="flex flex-col gap-10">
+    <div className="flex flex-col gap-10">
       {/* Form Section */}
-      <div class="max-w-5xl mx-auto w-full no-print">
+      <div className="max-w-5xl mx-auto w-full no-print">
         <InvoiceForm 
           data={invoice} 
           onChange={handleFormChange} 
@@ -164,8 +164,8 @@ export default function InvoiceEditor({ invoiceId }: Props) {
       </div>
 
       {/* Divider */}
-      <div class="border-t border-stone-200 pt-10 flex flex-col items-center print:border-none print:pt-0 print:block">
-        <div class="max-w-4xl w-full print:max-w-none print:w-full">
+      <div className="border-t border-stone-200 pt-10 flex flex-col items-center print:border-none print:pt-0 print:block">
+        <div className="max-w-4xl w-full print:max-w-none print:w-full">
           <InvoicePreview invoice={invoice} client={client} pic={pic} settings={settings} company={selectedCompany} />
         </div>
       </div>

@@ -64,8 +64,8 @@ app.post('/api/logs/error', async (c) => {
   }
 });
 
-// Health check
-app.get('/', (c) => c.text('InvoiceForge API is running'));
+// Health check (root "/" belongs to the React SPA)
+app.get('/api', (c) => c.text('InvoiceForge API is running'));
 
 // Global Error Handler and Logger
 app.onError((err, c) => {
@@ -86,15 +86,5 @@ app.onError((err, c) => {
   return c.json({ error: 'Internal Server Error', message: err.message }, 500);
 });
 
-const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 3001;
-
-// Standalone Bun server entry
-if (typeof Bun !== 'undefined' && import.meta.main) {
-  console.log(`Server is running on port ${port} (Bun standalone)`);
-  Bun.serve({
-    fetch: app.fetch,
-    port,
-  });
-}
-
+// Server entry lives in server.ts (production) and the Vite dev server (development)
 export default app;

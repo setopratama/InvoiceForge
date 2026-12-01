@@ -9,16 +9,20 @@
   ],
   "scripts": {
     "start": "./start.sh",
-    "dev": "concurrently \"bun run --cwd backend dev\" \"bun run --cwd frontend dev\"",
-    "web": "bun run --cwd frontend dev",
-    "backend": "bun run --cwd backend dev",
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
+    "serve": "bun backend/src/server.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "@hono/vite-dev-server": "^0.26.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.0"
   }
 }

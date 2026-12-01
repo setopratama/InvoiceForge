@@ -1,15 +1,10 @@
-const publicApiUrl = import.meta.env.PUBLIC_API_URL;
-const ssrApiUrl = import.meta.env.API_URL_SSR;
-const isSSR = import.meta.env.SSR;
-
-const BASE_URL = isSSR
-  ? (ssrApiUrl || 'http://localhost:3001').replace('/api', '')
-  : (publicApiUrl || 'http://localhost:3001').replace('/api', '');
+// Same origin as the app (Vite dev server / Bun server), so no host config is needed
+const BASE_URL = '';
 
 const API_BASE_URL = `${BASE_URL}/api`;
 
 async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
-  const headers: Record<string, string> = { ...options?.headers };
+  const headers: Record<string, string> = { ...(options?.headers as Record<string, string>) };
   if (!(options?.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }

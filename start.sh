@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 
-# InvoiceForge - Start Server & Open Browser
+# InvoiceForge - Start Dev Server & Open Browser
+# One Vite server serves the React app (/) and the Hono API (/api).
 set -e
 
 # Change to script directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-BACKEND_PORT=3001
-FRONTEND_PORT=4321
-FRONTEND_URL="http://localhost:$FRONTEND_PORT"
+PORT=4321
+APP_URL="http://localhost:$PORT"
 
 # Options: --host = also listen on the network (default: localhost only)
 for arg in "$@"; do
@@ -28,19 +28,17 @@ port_in_use() {
   (echo > "/dev/tcp/127.0.0.1/$1") >/dev/null 2>&1
 }
 
-# Vite/Astro would silently move to another port, and the readiness check
+# Vite would silently move to another port, and the readiness check
 # would then hit a different server, so refuse to start instead.
-for port in "$BACKEND_PORT" "$FRONTEND_PORT"; do
-  if port_in_use "$port"; then
-    echo "Error: port $port is already in use. Stop the other process first."
-    exit 1
-  fi
-done
+if port_in_use "$PORT"; then
+  echo "Error: port $PORT is already in use. Stop the other process first."
+  exit 1
+fi
 
 DEV_PID=""
 CLEANED=0
 
-# Stop the whole dev process group (bun wrapper + backend + frontend).
+# Stop the whole dev process group (bun + vite and its children).
 # Runs once even though both INT/TERM and EXIT traps fire.
 cleanup() {
   [ "$CLEANED" -eq 1 ] && return
@@ -62,47 +60,47 @@ if [ ! -d node_modules ]; then
   bun install || exit 1
 fi
 
-# 1. Start Backend + Frontend (Bun workspaces)
-# set -m gives the dev servers their own process group, so cleanup can kill all of them
-echo "Starting backend (port $BACKEND_PORT) and frontend (port $FRONTEND_PORT)..."
+# 1. Start the dev server (React app + Hono API, same port)
+# set -m gives the dev server its own process group, so cleanup can kill all of it
+echo "Starting InvoiceForge on port $PORT..."
 set -m
 bun run dev &
 DEV_PID=$!
 set +m
 
-# 2. Wait until BOTH servers answer; fail if the dev process dies or times out
+# 2. Wait until the app and the API both answer; fail if the process dies or times out
 echo "Waiting for services to initialize..."
 MAX_RETRIES=60
 COUNT=0
-until curl -s -o /dev/null -m 2 "http://localhost:$BACKEND_PORT/" \
-   && curl -s -o /dev/null -m 2 -w "%{http_code}" "$FRONTEND_URL" | grep -qE "200|301|302|304"; do
+until curl -s -o /dev/null -m 2 "$APP_URL/api" \
+   && curl -s -o /dev/null -m 2 -w "%{http_code}" "$APP_URL/" | grep -qE "200|301|302|304"; do
   if ! kill -0 "$DEV_PID" 2>/dev/null; then
-    echo "Error: dev servers exited. Check the output above."
+    echo "Error: dev server exited. Check the output above."
     exit 1
   fi
   COUNT=$((COUNT + 1))
   if [ $COUNT -ge $MAX_RETRIES ]; then
-    echo "Error: services did not respond within ${MAX_RETRIES}s. Check the output above."
+    echo "Error: server did not respond within ${MAX_RETRIES}s. Check the output above."
     exit 1
   fi
   sleep 1
 done
 
 echo ""
-echo "InvoiceForge is ready at: $FRONTEND_URL"
-echo "API: http://localhost:$BACKEND_PORT/api"
+echo "InvoiceForge is ready at: $APP_URL"
+echo "API: $APP_URL/api"
 echo "Opening browser..."
 
 # 3. Open in default browser
 if command -v xdg-open > /dev/null 2>&1; then
-  xdg-open "$FRONTEND_URL" > /dev/null 2>&1 &
+  xdg-open "$APP_URL" > /dev/null 2>&1 &
 elif command -v google-chrome > /dev/null 2>&1; then
-  google-chrome "$FRONTEND_URL" > /dev/null 2>&1 &
+  google-chrome "$APP_URL" > /dev/null 2>&1 &
 elif command -v firefox > /dev/null 2>&1; then
-  firefox "$FRONTEND_URL" > /dev/null 2>&1 &
+  firefox "$APP_URL" > /dev/null 2>&1 &
 fi
 
-echo "Press Ctrl+C to stop all servers."
+echo "Press Ctrl+C to stop the server."
 
-# Wait for the dev servers; if they crash, propagate their exit code
+# Wait for the dev server; if it crashes, propagate its exit code
 wait "$DEV_PID"

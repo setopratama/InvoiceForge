@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'preact/hooks';
-import { Save, ChevronLeft, Building, Mail, Phone, MapPin, Hash, User } from 'lucide-preact';
+import { useState, useEffect, type FormEvent } from 'react';
+import { Save, ChevronLeft, Building, Mail, Phone, MapPin, Hash, User } from 'lucide-react';
 import { api } from '../../lib/api';
 
 interface Props {
@@ -46,7 +46,7 @@ export default function ClientForm({ clientId }: Props) {
     }
   };
 
-  const handleSubmit = async (e: Event) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     try {
       if (clientId) {
@@ -66,30 +66,30 @@ export default function ClientForm({ clientId }: Props) {
     }
   };
 
-  if (loading) return <div class="p-10 text-center text-stone-400 italic">Loading client...</div>;
+  if (loading) return <div className="p-10 text-center text-stone-400 italic">Loading client...</div>;
 
   return (
-    <form onSubmit={handleSubmit} class="max-w-2xl bg-white border border-stone-200 shadow-sm p-8 space-y-8">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="space-y-2 md:col-span-2">
-          <label class="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
+    <form onSubmit={handleSubmit} className="max-w-2xl bg-white border border-stone-200 shadow-sm p-8 space-y-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-2 md:col-span-2">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
             <Building className="w-3 h-3" /> Client Name
           </label>
           <input 
             type="text" 
             required
-            class="w-full border-b border-stone-200 py-2 text-sm focus:outline-none focus:border-stone-900 transition-colors"
+            className="w-full border-b border-stone-200 py-2 text-sm focus:outline-none focus:border-stone-900 transition-colors"
             value={formData.name}
-            onInput={(e: any) => setFormData({ ...formData, name: e.target.value })}
+            onChange={(e: any) => setFormData({ ...formData, name: e.target.value })}
           />
         </div>
 
-        <div class="space-y-2">
-          <label class="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
             Type
           </label>
-          <div class="flex gap-4 pt-2">
-            <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <div className="flex gap-4 pt-2">
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
               <input 
                 type="radio" 
                 name="type" 
@@ -99,7 +99,7 @@ export default function ClientForm({ clientId }: Props) {
               />
               Corporate
             </label>
-            <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
               <input 
                 type="radio" 
                 name="type" 
@@ -112,12 +112,12 @@ export default function ClientForm({ clientId }: Props) {
           </div>
         </div>
 
-        <div class="space-y-2">
-          <label class="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
             <User className="w-3 h-3" /> Default PIC
           </label>
           <select 
-            class="w-full border-b border-stone-200 py-2 text-sm focus:outline-none focus:border-stone-900 bg-transparent transition-colors"
+            className="w-full border-b border-stone-200 py-2 text-sm focus:outline-none focus:border-stone-900 bg-transparent transition-colors"
             value={formData.pic_id}
             onChange={(e: any) => setFormData({ ...formData, pic_id: e.target.value })}
           >
@@ -126,62 +126,62 @@ export default function ClientForm({ clientId }: Props) {
           </select>
         </div>
 
-        <div class="space-y-2">
-          <label class="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
             <Mail className="w-3 h-3" /> Email Address
           </label>
           <input 
             type="email" 
             required
-            class="w-full border-b border-stone-200 py-2 text-sm focus:outline-none focus:border-stone-900 transition-colors"
+            className="w-full border-b border-stone-200 py-2 text-sm focus:outline-none focus:border-stone-900 transition-colors"
             value={formData.email}
-            onInput={(e: any) => setFormData({ ...formData, email: e.target.value })}
+            onChange={(e: any) => setFormData({ ...formData, email: e.target.value })}
           />
         </div>
 
-        <div class="space-y-2">
-          <label class="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
             <Phone className="w-3 h-3" /> Phone Number
           </label>
           <input 
             type="text" 
-            class="w-full border-b border-stone-200 py-2 text-sm focus:outline-none focus:border-stone-900 transition-colors"
+            className="w-full border-b border-stone-200 py-2 text-sm focus:outline-none focus:border-stone-900 transition-colors"
             value={formData.phone}
-            onInput={(e: any) => setFormData({ ...formData, phone: e.target.value })}
+            onChange={(e: any) => setFormData({ ...formData, phone: e.target.value })}
           />
         </div>
 
-        <div class="space-y-2 md:col-span-2">
-          <label class="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
+        <div className="space-y-2 md:col-span-2">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
             <MapPin className="w-3 h-3" /> Office Address
           </label>
           <textarea 
             required
-            class="w-full border border-stone-200 p-3 text-sm focus:outline-none focus:border-stone-900 transition-colors resize-none"
+            className="w-full border border-stone-200 p-3 text-sm focus:outline-none focus:border-stone-900 transition-colors resize-none"
             rows={3}
             value={formData.address}
-            onInput={(e: any) => setFormData({ ...formData, address: e.target.value })}
+            onChange={(e: any) => setFormData({ ...formData, address: e.target.value })}
           ></textarea>
         </div>
 
-        <div class="space-y-2">
-          <label class="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-stone-500 flex items-center gap-1.5">
             <Hash className="w-3 h-3" /> NPWP (Optional)
           </label>
           <input 
             type="text" 
-            class="w-full border-b border-stone-200 py-2 text-sm focus:outline-none focus:border-stone-900 font-mono-industrial transition-colors"
+            className="w-full border-b border-stone-200 py-2 text-sm focus:outline-none focus:border-stone-900 font-mono-industrial transition-colors"
             placeholder="00.000.000.0-000.000"
             value={formData.npwp}
-            onInput={(e: any) => setFormData({ ...formData, npwp: e.target.value })}
+            onChange={(e: any) => setFormData({ ...formData, npwp: e.target.value })}
           />
         </div>
       </div>
 
-      <div class="pt-6 border-t border-stone-100 flex justify-end">
+      <div className="pt-6 border-t border-stone-100 flex justify-end">
         <button 
           type="submit"
-          class="flex items-center justify-center gap-2 bg-stone-900 text-white py-3 px-8 text-xs font-bold uppercase tracking-widest hover:bg-stone-800 transition-colors"
+          className="flex items-center justify-center gap-2 bg-stone-900 text-white py-3 px-8 text-xs font-bold uppercase tracking-widest hover:bg-stone-800 transition-colors"
         >
           <Save className="w-4 h-4" />
           {clientId ? 'Update Client' : 'Save Client'}

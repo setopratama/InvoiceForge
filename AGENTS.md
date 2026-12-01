@@ -1,71 +1,71 @@
 # InvoiceForge
 
-Monorepo: `backend/` (Hono API) + `frontend/` (Astro + Preact + Tailwind). No test suite, no linter, no formatter configured.
+Single app on one server: `frontend/` (React SPA + React Router + Tailwind v4) and `backend/` (Hono API) run in one Vite dev server on port 4321. Runtime is Bun. No test suite, no linter, no formatter configured.
 
 ## Commands
 
 ```bash
-# Start both and open browser directly
-./start.sh
-
 # Install all workspace deps (once, from root)
 bun install
 
-# Start both (from root, local development)
+# Start (React app at /, API at /api, one port 4321)
 bun run dev
+./start.sh            # same, waits for readiness and opens browser
+./start.sh --host     # also listen on the network (LAN)
 
-# Backend only
-cd backend && bun run dev        # port 3001, uses bun --bun vite dev server
-
-# Frontend only
-cd frontend && bun run dev       # port 4321 (Astro dev server)
-
-# Frontend build (SSR mode, no adapter wired — see BACKLOG item 6)
-cd frontend && bun run build
+# Production: build the SPA to dist/, then serve API + dist from one Bun server
+bun run build
+bun run serve         # PORT env, default 4321
 ```
 
-There is no `typecheck`, `lint`, `test`, or `format` script anywhere. No CI, no pre-commit hooks.
+There is no `typecheck`, `lint`, `test`, or `format` script anywhere. No CI, no pre-commit hooks. Typecheck manually with `node_modules/.bin/tsc -p frontend/tsconfig.json`.
 
 ## Architecture
 
+**Root** — `vite.config.ts`
+- `root: frontend/`. Plugins: `@vitejs/plugin-react`, `@tailwindcss/vite`, and `@hono/vite-dev-server` (entry `backend/src/index.ts`, Bun adapter).
+- Hono only handles `/api/*` and `/uploads/*`. Everything else goes to Vite (SPA).
+- `build.outDir` is `dist/`.
+
 **Backend** — `backend/src/`
-- `index.ts`: Hono app entry running on Bun runtime with Vite dev server (`@hono/vite-dev-server/bun`). CORS `*`, logger, routes mounted at `/api/{clients,pics,invoices,settings,companies}`. Configurable port via `PORT` (default 3001).
+- `index.ts`: Hono app (`export default app`). CORS `*`, logger, routes mounted at `/api/{clients,pics,invoices,settings,companies}`, health at `/api`. No server of its own.
+- `server.ts`: production entry. Adds static `dist/` and SPA fallback for non-`/api` routes. Run with `bun run serve` from repo root (paths are relative to cwd).
 - `db/`: SQLite connection (`connection.ts`) using `bun:sqlite` with WAL mode, and migration script (`migrate.ts`).
 - `routes/`: One file per resource (client, invoice, pic, settings, company).
 - `schemas/`: Zod schemas for validation.
 - `services/`: Business logic, interacting with SQLite tables (`backend/db/invoiceforge.sqlite`).
 - `utils/id.ts`: Sequential ID generation from database records (`CLI-001`, `INV/2026/06/001`, `COMP-001`).
 
-**Frontend** — `frontend/src/`
-- `pages/`: Astro file-based routing. `index.astro` is dashboard. `invoice/`, `client/`, `pic/`, `settings/` subdirs. `changelog.astro`.
-- `components/`: Preact `.tsx` components (interactive islands).
-- `lib/api.ts`: Fetch wrapper. Detects SSR: uses `API_URL_SSR` (default `http://localhost:3001`) on server, `PUBLIC_API_URL` (default `http://localhost:3001`) in browser.
-- `lib/firebase.ts`: Firebase init present but **analytics is unused** — dead code.
+**Frontend** — `frontend/`
+- `index.html` → `src/main.tsx` (`BrowserRouter`) → `src/App.tsx` (all routes).
+- `pages/`: `DashboardPage.tsx` (`/`), `ChangelogPage.tsx`. Other route pages are defined in `App.tsx`.
+- `layouts/BaseLayout.tsx`: navbar + sidebar shell, sets `document.title`.
+- `components/`: React `.tsx` components (`shared/` Navbar and Sidebar, plus client, invoice, pic, settings folders).
+- `lib/api.ts`: Fetch wrapper, same origin (`/api`). Use `api.*` for every endpoint.
+- `lib/firebase.ts`: Dead code. Not imported anywhere and excluded from `tsconfig.json`.
 - `lib/calculate.ts`, `lib/format.ts`: Invoice math and currency formatting.
-- `layouts/`: Astro layout shells.
-- `styles/`: Global CSS.
-- `astro.config.mjs`: `output: 'server'` (SSR), Preact integration, Tailwind v4 via Vite plugin. Node adapter commented out.
+- `styles/global.css`: Tailwind v4 theme and global styles.
 
 ## Key quirks
 
 - **CRITICAL: Protect `backend/data/`!** All original data was migrated from flat JSON files in `backend/data/`. **NEVER delete, wipe, reset, or overwrite files in `backend/data/`** during development, testing, or refactoring without explicit user instructions. Always treat this data with extreme care.
-- **Database (SQLite).** Persistence uses SQLite via `bun:sqlite` stored at `backend/db/invoiceforge.sqlite` with WAL mode enabled.
-- **Backend Runtime.** Uses Bun runtime + Vite dev server (`bun --bun vite`).
+- **Database (SQLite).** Persistence uses SQLite via `bun:sqlite` stored at `backend/db/invoiceforge.sqlite` with WAL mode enabled. `bun:sqlite` only works under Bun, so the Vite dev server must run as `bun --bun vite` (see the `dev` script).
 - **Bun workspaces.** Root `package.json` lists `backend` and `frontend` as workspaces. Single lockfile is root `bun.lock`. Do not run `npm install` (it would create a `package-lock.json`). Dependencies are hoisted to root `node_modules`.
-- **Bun is the only runtime/server.** Docker has been removed (no `Dockerfile`, no `docker-compose.yml`).
-- **Dev server host.** Default is `localhost` only. `./start.sh --host` sets `INVOICEFORGE_HOST=1`, which makes backend (`backend/vite.config.ts`) and frontend (`frontend/astro.config.mjs`) listen on the network (`host: true`).
+- **Bun is the only runtime/server.** No Docker files.
+- **Dev server host.** Default is `localhost` only. `./start.sh --host` sets `INVOICEFORGE_HOST=1`, which makes `vite.config.ts` listen on the network (`host: true`).
+- **React, not Preact.** Use `className`, `onChange` for inputs, and `react` / `react-router` imports. Hooks must run before any early return.
+- **Routing.** Use `react-router` `Link` / `useParams` / `useLocation`. Some forms still use `window.location.href` for navigation after save, which causes a full reload. Left as-is; could be switched to `useNavigate`.
 - **No tests.** Do not run `npm test` — it just echoes an error.
 - **No auth.** CORS is wide open. Don't commit `.env` (contains real bank/NPWP creds).
-- **Backend ESM** (`"type": "module"`). Frontend is also ESM. Root `package.json` is CommonJS.
-- **Strict TS** in backend (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`). Frontend uses Astro strict preset.
+- **ESM everywhere.** Root and both workspaces use `"type": "module"`.
+- **Strict TS** in backend (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`). Frontend uses `strict` with `moduleResolution: bundler`.
 - **`verbatimModuleSyntax: true`** in backend tsconfig — imports must use `type` keyword for type-only imports.
-- **Astro SSR mode** with no deploy adapter configured. `astro build` alone won't produce a deployable artifact.
 - **Tailwind v4** (not v3). Uses `@tailwindcss/vite` plugin, not PostCSS config. No `tailwind.config.*` file.
 - **Invoice number format**: `INV/YYYY/MM/NNN` — generated server-side, monthly sequence resets.
-- **Signature uploads**: `backend/uploads/` dir, served via `@hono/node-server/serve-static`. Uses `writeFileSync` (blocking).
+- **Signature uploads**: `backend/uploads/` dir, served at `/uploads/*` by a Hono middleware in `index.ts`. Uses `writeFileSync` (blocking).
 - **No pagination** on list endpoints. All records returned at once.
 - **Backend `.env`**: company identity settings (name, address, NPWP, bank). Not used for secrets beyond that.
-- **API URL**: Frontend SSR calls use `API_URL_SSR` (default `http://localhost:3001`). Browser calls use `PUBLIC_API_URL` (default `http://localhost:3001`). With `--host`, another device on the LAN still calls its own `localhost` unless `PUBLIC_API_URL` points to this machine's IP.
+- **LAN access.** With `--host`, other devices use `http://<your-ip>:4321`. The API is on the same origin, so no extra URL config is needed.
 
 ## Files to read before editing
 
@@ -73,3 +73,4 @@ There is no `typecheck`, `lint`, `test`, or `format` script anywhere. No CI, no 
 - `backend/src/utils/storage.ts` — how data layer works
 - `frontend/src/lib/api.ts` — all API endpoints and contract
 - `backend/src/schemas/` — Zod shapes define the data model
+- `vite.config.ts` — how the API and the SPA share one server
