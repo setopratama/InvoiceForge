@@ -16,13 +16,13 @@ InvoiceForge adalah aplikasi manajemen invoice minimalis industrial yang diranca
 ## 🛠️ Stack Teknologi
 
 - **Frontend**: Astro JS, Preact, Tailwind CSS, Lucide Icons.
-- **Backend**: Hono.js (Node.js runtime), Zod Validation.
-- **Storage**: Local JSON Flat-file (No external DB required).
+- **Backend**: Hono.js on Bun runtime, Zod Validation.
+- **Storage**: SQLite (`bun:sqlite`) at `backend/db/invoiceforge.sqlite`.
 - **PDF Export**: html2pdf.js.
 
 ## 🏁 Cara Menjalankan Aplikasi
 
-Aplikasi ini terdiri dari dua bagian: **Backend API** dan **Frontend Web (Vite/Astro)**. Anda dapat menjalankannya secara lokal langsung tanpa memerlukan Docker.
+Aplikasi ini terdiri dari dua bagian: **Backend API** (Bun + Hono) dan **Frontend Web** (Astro). Runtime utamanya Bun.
 
 ### 1. Persiapan Awal
 Project memakai Bun workspaces (`backend` + `frontend`, satu `bun.lock` di root). Cukup jalankan sekali dari root:
@@ -30,39 +30,25 @@ Project memakai Bun workspaces (`backend` + `frontend`, satu `bun.lock` di root)
 bun install
 ```
 
-### 2. Menjalankan Frontend Web (`npm run web`)
-Jalankan command ini dari root proyek untuk menyalakan frontend web (Vite/Astro Dev Server) tanpa Docker:
+### 2. Menjalankan Keduanya (`bun run dev`)
+Dari root proyek:
 ```bash
-npm run web
+bun run dev
 ```
-Aplikasi web akan berjalan di `http://localhost:4321`.
+- **Frontend Web**: `http://localhost:4321`
+- **Backend API**: `http://localhost:3001`
 
-### 3. Menjalankan Backend API (`npm run backend`)
-Jalankan command ini dari root proyek untuk menyalakan API Backend:
+Atau pakai script yang juga membuka browser:
 ```bash
-npm run backend
+./start.sh            # hanya localhost
+./start.sh --host     # juga bisa diakses dari jaringan (LAN)
 ```
-Backend API akan berjalan di `http://localhost:3001`.
 
-### 4. Menyalankan Keduanya Sekaligus (`npm run dev`)
-Anda dapat menyalakan backend dan frontend secara bersamaan dari direktori root:
+### 3. Menjalankan Satu Bagian Saja
 ```bash
-npm run dev
+bun run web           # frontend saja
+bun run backend       # backend saja
 ```
-Ini akan menjalankan kedua server secara paralel menggunakan `concurrently`.
-
-### 5. Opsional: Menyalankan via Docker Compose
-Jika Anda tetap ingin menggunakan container Docker:
-```bash
-# Build dan jalankan container
-docker compose up --build -d
-
-# Stop container
-docker compose down
-```
-Setelah container berjalan:
-- **Frontend Web**: `http://localhost:4322`
-- **Backend API**: `http://localhost:3002`
 
 ---
 
@@ -83,7 +69,7 @@ invoiceforge/
 
 ## 📝 Catatan Penting
 
-- Aplikasi ini menggunakan penyimpanan file JSON lokal. Jika Anda ingin melakukan backup, cukup salin isi folder `backend/data/`.
+- Data tersimpan di SQLite `backend/db/invoiceforge.sqlite`. Untuk backup, salin file tersebut saat server tidak berjalan.
 - Pengaturan identitas perusahaan dapat diubah melalui file `.env` di folder `backend`.
 
 ---

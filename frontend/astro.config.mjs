@@ -15,6 +15,11 @@ export default defineConfig({
   integrations: [preact()],
   output: 'server',
 
+  // start.sh --host sets INVOICEFORGE_HOST=1 to listen on the network
+  server: {
+    host: process.env.INVOICEFORGE_HOST === '1' ? true : 'localhost',
+  },
+
   // adapter: node({
   //   mode: 'standalone'
   // })

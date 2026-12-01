@@ -14,10 +14,6 @@ bun install
 # Start both (from root, local development)
 bun run dev
 
-# Start via Docker Compose (recommended for testing container setup)
-docker compose up --build -d     # ports: host 4322 (frontend) & 3002 (backend)
-docker compose down              # stop containers
-
 # Backend only
 cd backend && bun run dev        # port 3001, uses bun --bun vite dev server
 
@@ -56,8 +52,8 @@ There is no `typecheck`, `lint`, `test`, or `format` script anywhere. No CI, no 
 - **Database (SQLite).** Persistence uses SQLite via `bun:sqlite` stored at `backend/db/invoiceforge.sqlite` with WAL mode enabled.
 - **Backend Runtime.** Uses Bun runtime + Vite dev server (`bun --bun vite`).
 - **Bun workspaces.** Root `package.json` lists `backend` and `frontend` as workspaces. Single lockfile is root `bun.lock`. Do not run `npm install` (it would create a `package-lock.json`). Dependencies are hoisted to root `node_modules`.
-- **Docker build context is repo root.** `docker-compose.yml` uses `context: .` with `backend/Dockerfile` and `frontend/Dockerfile`. Container paths are `/app/backend/...` (volumes for `db`, `data`, `uploads` follow this).
-- **Known issue: Docker SSR dashboard returns 403.** Frontend SSR calls `http://backend:3001`, and Vite 8 blocks the `backend` host (`Blocked request. This host ("backend") is not allowed`). Fix would be `server.allowedHosts` in `backend/vite.config.ts`. Not applied yet.
+- **Bun is the only runtime/server.** Docker has been removed (no `Dockerfile`, no `docker-compose.yml`).
+- **Dev server host.** Default is `localhost` only. `./start.sh --host` sets `INVOICEFORGE_HOST=1`, which makes backend (`backend/vite.config.ts`) and frontend (`frontend/astro.config.mjs`) listen on the network (`host: true`).
 - **No tests.** Do not run `npm test` — it just echoes an error.
 - **No auth.** CORS is wide open. Don't commit `.env` (contains real bank/NPWP creds).
 - **Backend ESM** (`"type": "module"`). Frontend is also ESM. Root `package.json` is CommonJS.
@@ -69,8 +65,7 @@ There is no `typecheck`, `lint`, `test`, or `format` script anywhere. No CI, no 
 - **Signature uploads**: `backend/uploads/` dir, served via `@hono/node-server/serve-static`. Uses `writeFileSync` (blocking).
 - **No pagination** on list endpoints. All records returned at once.
 - **Backend `.env`**: company identity settings (name, address, NPWP, bank). Not used for secrets beyond that.
-- **Docker Port Mapping**: Host ports are mapped to `3002` (backend) and `4322` (frontend) to prevent conflicts, while internal container ports remain `3001` (backend) and `4321` (frontend).
-- **API URL SSR**: Frontend SSR calls (like dashboard) fetch via `http://backend:3001/api` inside the Docker network. Client-side fetches (like forms) use `http://localhost:3002/api`.
+- **API URL**: Frontend SSR calls use `API_URL_SSR` (default `http://localhost:3001`). Browser calls use `PUBLIC_API_URL` (default `http://localhost:3001`). With `--host`, another device on the LAN still calls its own `localhost` unless `PUBLIC_API_URL` points to this machine's IP.
 
 ## Files to read before editing
 
